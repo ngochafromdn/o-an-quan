@@ -2,7 +2,6 @@
 
 # Ô Ăn Quan: Vietnamese Mancala
 
-**Vietnamese mancala against a bot that thinks six moves ahead**
 
 <img src="docs/media/intro.gif" alt="Start screen with bamboo and a golden board, then entering a Level 3 game" width="760">
 
