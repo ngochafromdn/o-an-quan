@@ -1,4 +1,4 @@
-# Ô Ăn Quan: Vietnamese Mancala vs. a Strategic Bot
+# Ô Ăn Quan: Vietnamese Mancala 
 
 Python (FastAPI) backend with a pure rules engine and three bot levels, plus a
 hand-drawn SVG frontend in jade & gold. Built for the CAM688 final project.
