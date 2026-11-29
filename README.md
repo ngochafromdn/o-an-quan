@@ -1,9 +1,37 @@
-# Ô Ăn Quan: Vietnamese Mancala 
+<div align="center">
 
-Python (FastAPI) backend with a pure rules engine and three bot levels, plus a
-hand-drawn SVG frontend in jade & gold. Built for the CAM688 final project.
+# Ô Ăn Quan: Vietnamese Mancala
 
-![levels](https://img.shields.io/badge/bots-Random%20·%20Greedy%20·%20Minimax-d9a21b)
+**Vietnamese mancala against a bot that thinks six moves ahead**
+
+<img src="docs/media/intro.gif" alt="Start screen with bamboo and a golden board, then entering a Level 3 game" width="760">
+
+<sub>Python · FastAPI · hand-drawn SVG · synthesised đàn tranh &amp; sáo trúc soundtrack</sub>
+
+</div>
+
+---
+
+## Gameplay
+
+Pick one of your pits and a direction. A hand sows the gold nuggets one by one, chains into the next pit, and captures. Captured gold flies to your score. Then the bot thinks, and its **reasoning panel** shows how it scored every option.
+
+<p align="center">
+  <img src="docs/media/turn.gif" alt="A full turn: sowing, a capture, then the minimax bot's move and its evaluation of each option" width="780">
+</p>
+
+Reach 40 points first and the ingots rain down.
+
+<p align="center">
+  <img src="docs/media/win.gif" alt="Winning screen with falling gold nuggets and ingots" width="760">
+  <br><sub>Recorded with the target lowered to 12 points so the clip stays short.</sub>
+</p>
+
+| Level | Bot | How it decides |
+|---|---|---|
+| 1 | Random | Any legal move, uniformly (a mixed strategy) |
+| 2 | Greedy | The move that scores the most points this turn (a one-step best response) |
+| 3 | Minimax | Backward induction 6 plies deep with alpha-beta pruning |
 
 ## Play online (GitHub Codespaces, nothing to install)
 
