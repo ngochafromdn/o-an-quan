@@ -26,11 +26,13 @@ Reach 40 points first and the ingots rain down.
   <br><sub>Recorded with the target lowered to 12 points so the clip stays short.</sub>
 </p>
 
+New players get an animated **How to play** tutorial the first time they pick a level. It plays real moves on the board with captions at each step, and they can reopen it anytime from the menu or the **?** button in a game.
+
 | Level | Bot | How it decides |
 |---|---|---|
-| 1 | Random | Any legal move, uniformly (a mixed strategy) |
-| 2 | Greedy | The move that scores the most points this turn (a one-step best response) |
-| 3 | Minimax | Backward induction 6 plies deep with alpha-beta pruning |
+| 1 (Easy) | Random | Any legal move, uniformly (a mixed strategy) |
+| 2 (Medium) | Greedy | The move that scores the most points this turn (a one-step best response) |
+| 3 (Hard) | Minimax | Backward induction 6 plies deep with alpha-beta pruning |
 
 ## Play online (GitHub Codespaces, nothing to install)
 
@@ -84,3 +86,5 @@ options (probability, points this turn, or minimax value). It's useful for expla
 decisions in the presentation.
 
 **Sound:** all audio is synthesised with the Web Audio API (no audio files): đàn tranh + sáo trúc countryside music with birdsong, rustles as the hand moves, stone drops, "tinh tinh" chimes on captures and wins. Toggle music and effects with the two round buttons.
+
+**Presenting the bot?** Players only see Easy / Medium / Hard. Open the game with `?coach` at the end of the URL (e.g. `http://localhost:8000/?coach`) to show the **Bot reasoning** panel with the bot's score for every option.

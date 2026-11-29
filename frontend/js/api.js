@@ -18,6 +18,7 @@ async function call(method, path, body) {
 
 export const api = {
   levels: () => call("GET", "/levels"),
+  tutorial: () => call("GET", "/tutorial"),
   newGame: (level, humanFirst) => call("POST", "/games", { level, human_first: humanFirst }),
   getGame: (id) => call("GET", `/games/${id}`),
   move: (id, pit, direction) => call("POST", `/games/${id}/moves`, { pit, direction }),

@@ -142,12 +142,15 @@ flowchart LR
 | `backend/oanquan/tournament.py` | Bot-vs-bot experiments | engine, bots |
 | `frontend/js/art.js` | SVG `<defs>`: gradients, symbols | – |
 | `frontend/js/board.js` | Board geometry, stone layout, hand, arrows, click hit-testing | art |
+| `backend/oanquan/tutorial.py` | Hand-picked tutorial positions; events come from the engine | engine |
+| `frontend/js/tutorial.js` | Animated How-to-play steps replayed on a second `BoardView` | api, board |
 | `frontend/js/main.js` | Screen state machine, turn loop, event replay, history, reasoning panel | api, board, art |
 
 ### 5.2 REST API
 | Method & path | Body | Returns | Errors |
 |---|---|---|---|
 | `GET /api/levels` | – | level → bot name, blurb | |
+| `GET /api/tutorial` | – | 7 tutorial positions with engine-computed event traces | |
 | `POST /api/games` | `{level: 1-3, human_first, target?, seed?}` | game view (201) | 422 bad input |
 | `GET /api/games/{id}` | – | game view | 404 |
 | `POST /api/games/{id}/moves` | `{pit: 1-5, direction: "L"\|"R"}` | `TurnResponse` | 404, 409 not your turn, 422 illegal |

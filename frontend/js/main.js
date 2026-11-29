@@ -3,6 +3,7 @@ import { api } from "./api.js";
 import { DEFS, bamboo, drumStar, el, ingotSVG, nuggetSVG } from "./art.js";
 import { BoardView, pitCenter } from "./board.js";
 import { SoundEngine } from "./sound.js";
+import { Tutorial } from "./tutorial.js";
 
 const sound = new SoundEngine();
 
@@ -12,11 +13,14 @@ document.querySelector(".bamboo-host").innerHTML = bamboo();
 
 const $ = (s) => document.querySelector(s);
 const LEVELS = {
-  1: { bot: "Random", blurb: "Picks any legal move uniformly at random (a mixed strategy)." },
-  2: { bot: "Greedy", blurb: "Best response for this turn only: grabs the most points now." },
-  3: { bot: "Minimax", blurb: "Backward induction 6 moves deep: plans for your best reply." },
+  1: { name: "Easy", blurb: "A relaxed opponent. Perfect for your first game." },
+  2: { name: "Medium", blurb: "A solid challenge once you know the rules." },
+  3: { name: "Hard", blurb: "For experienced players. Good luck!" },
 };
-api.levels().then((l) => Object.entries(l).forEach(([k, v]) => Object.assign(LEVELS[k], v))).catch(() => {});
+// The bot's reasoning panel is for presentations only: open the page with ?coach to show it.
+const COACH = new URLSearchParams(location.search).has("coach");
+if (!COACH) $("#reasoning").remove();
+const tutorial = new Tutorial({ sound });
 
 // ------------------------------------------------------------------ sound
 // Browsers only allow audio after a user gesture: start on the first one.
@@ -35,6 +39,7 @@ paintSoundButtons();
 
 // ------------------------------------------------------------------ screens
 function show(name) {
+  if (name !== "tutorial") tutorial.stop();
   document.body.dataset.screen = name;
   document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === `screen-${name}`));
   $("#overlay").classList.add("hidden");
@@ -49,28 +54,27 @@ document.querySelectorAll("[data-level]").forEach((b) => b.addEventListener("cli
   pendingLevel = +b.dataset.level;
   const L = LEVELS[pendingLevel];
   $("#order-level").textContent = `Level ${pendingLevel}`;
-  $("#order-bot").textContent = `${L.bot} bot`;
+  $("#order-bot").textContent = L.name;
   $("#order-blurb").textContent = L.blurb;
-  show("order");
+  // First time here? Show the tutorial before the game starts.
+  if (Tutorial.seen()) show("order");
+  else openTutorial(() => show("order"));
 }));
+
+function openTutorial(then) {
+  show("tutorial");
+  tutorial.open(then);
+}
+$("#menu-howto").onclick = () => openTutorial(() => show("start"));
+$("#order-howto").onclick = () => openTutorial(() => show("order"));
+$("#game-howto").onclick = () => openTutorial(() => show("play"));
 $("#go-first").onclick = () => startGame(pendingLevel, true);
 $("#go-second").onclick = () => startGame(pendingLevel, false);
 $("#quit-game").onclick = () => { endSession(); show("start"); };
 $("#again").onclick = () => { endSession(); show("start"); };
 $("#over-quit").onclick = () => { endSession(); show("quit"); };
 
-// small decorative boards / icons
 buildMiniBoard($("#mini-board"));
-document.querySelectorAll(".ico").forEach((d) => {
-  const art = {
-    board: `<svg viewBox="0 0 100 60"><rect x="18" y="8" width="64" height="44" rx="6" fill="url(#g-board)" stroke="url(#g-gold-rim)" stroke-width="3"/><path d="M18 8 A22 22 0 0 0 18 52" fill="url(#g-board)" stroke="url(#g-gold-rim)" stroke-width="3"/><path d="M82 8 A22 22 0 0 1 82 52" fill="url(#g-board)" stroke="url(#g-gold-rim)" stroke-width="3"/>${[0,1,2,3,4].map(i=>`<circle cx="${27+i*11.5}" cy="20" r="4.5" fill="url(#g-pit)"/><circle cx="${27+i*11.5}" cy="40" r="4.5" fill="url(#g-pit)"/>`).join("")}</svg>`,
-    score: `<div class="pair">${nuggetSVG()}<b>1</b>${ingotSVG()}<b>10</b></div>`,
-    arrows: `<svg viewBox="0 0 130 40"><use href="#arrow-l" x="2" y="2" width="60" height="36"/><use href="#arrow-r" x="68" y="2" width="60" height="36"/></svg>`,
-    hand: `<svg viewBox="-10 -70 190 290"><use href="#hand" x="0" y="0" width="170" height="210"/></svg>`,
-    reseed: `<div class="pair">${nuggetSVG()}${nuggetSVG()}${nuggetSVG()}</div>`,
-  }[d.dataset.art];
-  d.innerHTML = art || "";
-});
 
 // ------------------------------------------------------------------ game state
 const board = new BoardView($("#board"), { onPit: onPitClick, onArrow: onArrowClick });
@@ -104,10 +108,10 @@ async function startGame(level, humanFirst) {
     return;
   }
   $("#hud-level").textContent = `Level ${level}`;
-  $("#hud-bot").textContent = LEVELS[level].bot;
+  $("#hud-bot").textContent = LEVELS[level].name;
   $("#hud-target").textContent = game.target;
   $("#history").innerHTML = "";
-  $("#reasoning").innerHTML = `<h3>Bot reasoning</h3><p class="muted">The bot's evaluation of every option appears here after it moves.</p>`;
+  if (COACH) $("#reasoning").innerHTML = `<h3>Bot reasoning</h3><p class="muted">The bot's evaluation of every option appears here after it moves.</p>`;
   board.hideHand();
   board.select(null);
   syncFromServer();
@@ -204,7 +208,7 @@ async function botTurn() {
     const turn = await api.botMove(game.id);
     const pit = +turn.move[1], dir = turn.move[0];
     const ring = 6 + pit;
-    showReasoning(turn.reasoning);
+    if (COACH) showReasoning(turn.reasoning);
     status(`Bot chose <b>${turn.move}</b>`);
     board.showChoice(ring, dir);
     sound.select();

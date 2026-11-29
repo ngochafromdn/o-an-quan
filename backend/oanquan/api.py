@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from .bots import LEVELS
 from .engine import Direction, IllegalMoveError, Move
 from .session import GameSession, NotYourTurnError, SessionStore
+from .tutorial import build_tutorial
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
@@ -63,6 +64,12 @@ def health() -> dict[str, str]:
 @app.get("/api/levels")
 def levels() -> dict[int, dict[str, str]]:
     return LEVELS
+
+
+@app.get("/api/tutorial")
+def tutorial() -> list[dict[str, Any]]:
+    """Positions + engine-computed event traces for the How-to-play screen."""
+    return build_tutorial()
 
 
 @app.post("/api/games", status_code=201)

@@ -67,3 +67,15 @@ def test_api_validation():
 def test_frontend_is_served():
     r = client.get("/")
     assert r.status_code == 200 and "Ô Ăn Quan" in r.text
+
+
+def test_tutorial_scenarios_show_each_rule():
+    steps = {s["id"]: s for s in client.get("/api/tutorial").json()}
+    kinds = lambda k: [e["type"] for e in steps[k]["events"]]
+    assert steps["board"]["events"] == []
+    assert kinds("sow")[-1] == "stop" and steps["sow"]["events"][-1]["reason"] == "quan"
+    assert kinds("continue").count("pickup") == 2
+    assert kinds("capture").count("capture") == 2
+    assert any(e["type"] == "capture" and e["ingot"] for e in steps["quan"]["events"])
+    assert steps["stop"]["events"][-1]["reason"] == "two_empty"
+    assert "reseed" in kinds("reseed") and steps["reseed"]["actor"] == "bot"
