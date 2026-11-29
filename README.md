@@ -48,9 +48,12 @@ frontend/
   js/art.js              all artwork as SVG (nugget, ingot, hand, arrows, bamboo…)
   js/board.js            board view
   js/main.js             screens, turn loop, animation replay
+  js/sound.js            synthesised audio: countryside music, rustles, chimes
 docs/DESIGN.md           requirements → tech choice → architecture → API → bots → tests
 ```
 
 During a game, the **Bot reasoning** panel shows the bot's value for each of its
 options (probability, points this turn, or minimax value). It's useful for explaining
 decisions in the presentation.
+
+**Sound:** all audio is synthesised with the Web Audio API (no audio files): đàn tranh + sáo trúc countryside music with birdsong, rustles as the hand moves, stone drops, "tinh tinh" chimes on captures and wins. Toggle music and effects with the two round buttons.

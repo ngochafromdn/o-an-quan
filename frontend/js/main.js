@@ -2,6 +2,9 @@
 import { api } from "./api.js";
 import { DEFS, bamboo, drumStar, el, ingotSVG, nuggetSVG } from "./art.js";
 import { BoardView, pitCenter } from "./board.js";
+import { SoundEngine } from "./sound.js";
+
+const sound = new SoundEngine();
 
 document.getElementById("defs-host").innerHTML = DEFS;
 document.querySelector(".drum-host").innerHTML = drumStar();
@@ -15,8 +18,24 @@ const LEVELS = {
 };
 api.levels().then((l) => Object.entries(l).forEach(([k, v]) => Object.assign(LEVELS[k], v))).catch(() => {});
 
+// ------------------------------------------------------------------ sound
+// Browsers only allow audio after a user gesture: start on the first one.
+document.addEventListener("pointerdown", () => { sound.ensure(); sound.startMusic(); }, { once: true });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b && !b.closest(".sound-ctl")) sound.click();
+});
+function paintSoundButtons() {
+  $("#tog-music").setAttribute("aria-pressed", sound.musicOn);
+  $("#tog-sfx").setAttribute("aria-pressed", sound.sfxOn);
+}
+$("#tog-music").onclick = () => { sound.ensure(); sound.toggleMusic(); paintSoundButtons(); };
+$("#tog-sfx").onclick = () => { sound.ensure(); if (sound.toggleSfx()) sound.select(); paintSoundButtons(); };
+paintSoundButtons();
+
 // ------------------------------------------------------------------ screens
 function show(name) {
+  document.body.dataset.screen = name;
   document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === `screen-${name}`));
   $("#overlay").classList.add("hidden");
 }
@@ -153,12 +172,14 @@ function onPitClick(i) {
   if (busy || !game || game.to_move !== "you" || !board.selectable.has(i)) return;
   selected = selected === i ? null : i;
   board.select(selected);
+  sound.select();
   status(selected == null ? "Your turn. Choose one of your pits"
     : `Pit ${i}: <b>L</b> sows clockwise, <b>R</b> counter-clockwise`);
 }
 
 async function onArrowClick(dir) {
   if (busy || selected == null) return;
+  sound.click();
   busy = true;
   const pit = selected;
   board.setSelectable([]);
@@ -186,6 +207,7 @@ async function botTurn() {
     showReasoning(turn.reasoning);
     status(`Bot chose <b>${turn.move}</b>`);
     board.showChoice(ring, dir);
+    sound.select();
     await sleep(1000);
     board.select(null);
     await playTurn(turn);
@@ -216,7 +238,9 @@ async function animateEvent(ev, actor) {
   switch (ev.type) {
     case "pickup": {
       B.moveHand(ev.pos, B.stones[ev.pos]);
+      sound.rustle(0.7, 0.26);
       await sleep(300);
+      sound.pickup(ev.count);
       B.stones[ev.pos] = 0;
       B.renderPit(ev.pos);
       B.setHandCount(ev.count);
@@ -226,7 +250,9 @@ async function animateEvent(ev, actor) {
     case "drop": {
       const left = +B.handText.textContent - 1;
       B.moveHand(ev.pos, left + 1);
+      sound.rustle(0.45, Math.max(0.12, 0.2 / speed));
       await sleep(280);
+      sound.drop();
       B.stones[ev.pos] += 1;
       B.renderPit(ev.pos, true);
       B.setHandCount(left);
@@ -240,6 +266,7 @@ async function animateEvent(ev, actor) {
     case "capture": {
       const who = ev.player === 1 ? "bot" : "you";
       B.moveHand(ev.pos, 0);
+      sound.rustle(0.6, 0.24);
       await sleep(300);
       B.flash(ev.pos, "flash");
       status(`${who === "you" ? "You" : "Bot"} captured <b>+${ev.points}</b>${ev.ingot ? " (the Quan ingot!)" : ""}`);
@@ -249,6 +276,7 @@ async function animateEvent(ev, actor) {
       if (ev.pos === 6) B.ingots[1] = false;
       B.stones[ev.pos] = 0;
       B.renderPit(ev.pos);
+      sound.capture(ev.points, ev.ingot);
       await fly(ev.pos, who, n, ev.ingot);
       setScores(shownScores.you + (who === "you" ? ev.points : 0), shownScores.bot + (who === "bot" ? ev.points : 0));
       await sleep(200);
@@ -258,6 +286,7 @@ async function animateEvent(ev, actor) {
       const who = ev.player === 1 ? "bot" : "you";
       B.stones[ev.pos] = 0;
       B.renderPit(ev.pos);
+      sound.capture(ev.stones, false);
       await fly(ev.pos, who, ev.stones, false);
       setScores(shownScores.you + (who === "you" ? ev.stones : 0), shownScores.bot + (who === "bot" ? ev.stones : 0));
       break;
@@ -265,12 +294,14 @@ async function animateEvent(ev, actor) {
     case "reseed": {
       const who = ev.player === 1 ? "bot" : "you";
       B.hideHand();
+      sound.reseed();
       status(`${who === "you" ? "Your" : "Bot's"} row is empty: pay ${ev.cost} to reseed`);
       setScores(shownScores.you - (who === "you" ? ev.cost : 0), shownScores.bot - (who === "bot" ? ev.cost : 0));
       for (let n = 1; n <= 5; n++) {
         const i = ev.player === 1 ? 6 + n : n;
         B.stones[i] = 1;
         B.renderPit(i, true);
+        sound.drop();
         await sleep(140);
       }
       await sleep(400);
@@ -356,6 +387,9 @@ function gameOver() {
     turn_limit: "Turn limit reached.",
   }[game.end_reason] || "";
   $("#over-art").innerHTML = w === "you" ? ingotSVG("trophy") : nuggetSVG("trophy sad");
+  if (w === "you") sound.win();
+  else if (w === "bot") sound.lose();
+  else sound.capture(5);
   const card = $("#overlay");
   card.dataset.result = w;
   card.classList.remove("hidden");

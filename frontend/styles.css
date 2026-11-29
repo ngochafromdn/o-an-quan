@@ -286,3 +286,22 @@ button { font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* sound toggles */
+.sound-ctl { position: fixed; z-index: 45; top: calc(14px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); display: flex; gap: 8px; }
+body[data-screen="play"] .sound-ctl { right: 336px; top: 60px; }
+.sound-ctl button {
+  width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: rgba(6,33,26,.85); box-shadow: inset 0 0 0 1.5px var(--gold-500), 0 6px 14px rgba(0,0,0,.3);
+  transition: transform .15s, background .2s;
+}
+.sound-ctl button:hover { transform: scale(1.08); }
+.sound-ctl button:focus-visible { outline: 3px solid var(--gold-300); outline-offset: 2px; }
+.sound-ctl svg { width: 20px; height: 20px; fill: var(--gold-300); stroke: var(--gold-300); stroke-width: 0; }
+.sound-ctl .wave { stroke-width: 2; stroke-linecap: round; }
+.sound-ctl .slash { stroke: #ff9c8a; stroke-width: 2.4; stroke-linecap: round; display: none; }
+.sound-ctl button[aria-pressed="false"] { background: rgba(6,33,26,.55); }
+.sound-ctl button[aria-pressed="false"] svg { opacity: .75; }
+.sound-ctl button[aria-pressed="false"] .slash { display: block; }
+.sound-ctl button[aria-pressed="false"] .wave { display: none; }
+@media (max-width: 980px) { body[data-screen="play"] .sound-ctl { right: max(16px, env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); } }
