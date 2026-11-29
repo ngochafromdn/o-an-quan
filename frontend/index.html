@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ô Ăn Quan</title>
+  <meta name="description" content="Vietnamese mancala (Ô Ăn Quan) against a strategic bot.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='%23f1b62c' stroke='%237d5104' stroke-width='6'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div id="defs-host"></div>
+
+  <!-- ========================= START ========================= -->
+  <section class="screen active" id="screen-start">
+    <div class="drum-host"></div>
+    <div class="start-art">
+      <div class="bamboo-host"></div>
+      <svg class="mini-board" id="mini-board" aria-hidden="true"></svg>
+    </div>
+    <div class="start-menu">
+      <h1 class="title">Ô Ăn Quan</h1>
+      <p class="subtitle">Vietnamese Mancala</p>
+      <nav class="menu-card">
+        <button data-go="instructions">Instructions</button>
+        <button data-level="1"><span>Level 1</span><small>Random</small></button>
+        <button data-level="2"><span>Level 2</span><small>Greedy</small></button>
+        <button data-level="3"><span>Level 3</span><small>Minimax</small></button>
+        <button data-go="quit" class="quiet">Quit</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ===================== INSTRUCTIONS ===================== -->
+  <section class="screen" id="screen-instructions">
+    <div class="paper">
+      <h2>How to play</h2>
+      <div class="rules">
+        <div class="rule"><div class="ico" data-art="board"></div><div>
+          <h3>The board</h3>
+          <p>Two rows of five <b>Dân</b> pits, one row per player (you sit at the bottom). Each starts with 5 gold nuggets. At each end is a <b>Quan</b> holding a big gold ingot.</p></div></div>
+        <div class="rule"><div class="ico" data-art="score"></div><div>
+          <h3>Goal</h3>
+          <p>Capture points. A nugget is worth <b>1</b>, an ingot <b>10</b>. First to <b>40</b> wins. If both Quan are emptied first, everyone collects their own row and the higher score wins.</p></div></div>
+        <div class="rule"><div class="ico" data-art="arrows"></div><div>
+          <h3>Your move</h3>
+          <p>Click one of <b>your</b> non-empty pits, then an arrow. <b>L</b> sows clockwise, <b>R</b> counter-clockwise. The hand drops one nugget in each following pit, Quan included.</p></div></div>
+        <div class="rule"><div class="ico" data-art="hand"></div><div>
+          <h3>After the last nugget</h3>
+          <ul>
+            <li><b>Keep going</b>: if the next pit has nuggets, pick them all up and sow on.</li>
+            <li><b>Capture</b>: if the next pit is empty and the one after is not, take it. Keep capturing every other pit while the pattern <i>empty, full</i> repeats. Quan can be captured too.</li>
+            <li><b>Stop</b>: if the next pit is a Quan, or the next two are empty.</li>
+          </ul></div></div>
+        <div class="rule"><div class="ico" data-art="reseed"></div><div>
+          <h3>Empty row</h3>
+          <p>If your row is empty at the start of your turn, you pay 5 points to put one nugget back in each pit. If you can't afford it, the game ends.</p></div></div>
+      </div>
+      <div class="row-buttons">
+        <button class="btn" data-go="start">← Back</button>
+        <button class="btn ghost" data-go="quit">Quit</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= ORDER ======================= -->
+  <section class="screen" id="screen-order">
+    <div class="paper narrow center">
+      <p class="eyebrow" id="order-bot">Random bot</p>
+      <h2 id="order-level">Level 1</h2>
+      <p class="blurb" id="order-blurb"></p>
+      <h3 class="ask">Start first?</h3>
+      <div class="row-buttons">
+        <button class="btn gold" id="go-first">Go first</button>
+        <button class="btn" id="go-second">Go second</button>
+      </div>
+      <button class="link" data-go="start">Quit</button>
+    </div>
+  </section>
+
+  <!-- ======================== PLAY ======================== -->
+  <section class="screen" id="screen-play">
+    <div class="play-main">
+      <header class="hud">
+        <div class="level-tag"><span id="hud-level">Level 1</span><small id="hud-bot">Random</small></div>
+        <div class="scores">
+          <div class="score you" id="score-you"><label>You</label><output>0</output></div>
+          <div class="turn" id="turn-box"><label>Turn</label><output>You</output></div>
+          <div class="score bot" id="score-bot"><label>Bot</label><output>0</output></div>
+        </div>
+        <div class="target">First to <b id="hud-target">40</b></div>
+      </header>
+      <div class="board-wrap">
+        <svg id="board" class="board"></svg>
+        <div class="status" id="status">Choose one of your pits</div>
+      </div>
+      <footer class="play-foot">
+        <button class="btn ghost small" id="quit-game">Quit</button>
+        <label class="speed">Speed <input type="range" id="speed" min="0.5" max="3" step="0.25" value="1"><span id="speed-val">1×</span></label>
+      </footer>
+    </div>
+    <aside class="side">
+      <h2>History</h2>
+      <ol class="history" id="history"></ol>
+      <div class="reasoning" id="reasoning">
+        <h3>Bot reasoning</h3>
+        <p class="muted">The bot's evaluation of every option appears here after it moves.</p>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ======================== QUIT ======================== -->
+  <section class="screen" id="screen-quit">
+    <div class="paper narrow center">
+      <h2 class="title small">Hẹn gặp lại!</h2>
+      <p class="blurb">See you again. Thanks for playing.</p>
+      <button class="btn gold" data-go="start">Back to start</button>
+    </div>
+  </section>
+
+  <!-- ===================== GAME OVER ===================== -->
+  <div class="overlay hidden" id="overlay">
+    <div class="confetti" id="confetti"></div>
+    <div class="paper narrow center over-card">
+      <div class="over-art" id="over-art"></div>
+      <h2 class="title" id="over-title">You win!</h2>
+      <p class="final" id="over-score"></p>
+      <p class="blurb" id="over-reason"></p>
+      <div class="row-buttons">
+        <button class="btn gold" id="again">Play again</button>
+        <button class="btn" id="over-quit">Quit</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fly-layer"></div>
+  <div class="toast hidden" id="toast"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

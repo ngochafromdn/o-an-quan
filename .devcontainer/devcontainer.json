@@ -1,0 +1,15 @@
+{
+  "name": "O An Quan",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install -r backend/requirements.txt",
+  "postAttachCommand": {
+    "server": "cd backend && uvicorn oanquan.api:app --host 0.0.0.0 --port 8000"
+  },
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "O An Quan game", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md"] }
+  }
+}
