@@ -79,3 +79,22 @@ def test_tutorial_scenarios_show_each_rule():
     assert any(e["type"] == "capture" and e["ingot"] for e in steps["quan"]["events"])
     assert steps["stop"]["events"][-1]["reason"] == "two_empty"
     assert "reseed" in kinds("reseed") and steps["reseed"]["actor"] == "bot"
+
+
+def test_alpha_beta_gives_the_same_values_as_plain_minimax():
+    # Pruning only skips branches that cannot change the answer.
+    rng = random.Random(5)
+    for _ in range(8):
+        s = GameState.initial(first=rng.randint(0, 1))
+        for _ in range(rng.randint(0, 6)):
+            if s.over:
+                break
+            s = apply_move(s, rng.choice(s.legal_moves())).state
+        if s.over:
+            continue
+        pruned = MinimaxBot(3, prune=True)
+        plain = MinimaxBot(3, prune=False)
+        a = pruned.choose(s, random.Random(0)).options
+        b = plain.choose(s, random.Random(0)).options
+        assert a == b
+        assert pruned.nodes <= plain.nodes

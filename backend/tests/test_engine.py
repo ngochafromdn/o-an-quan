@@ -126,3 +126,23 @@ def test_game_ends_when_both_quans_empty():
     r = apply_move(s, Move(2, Direction.R))
     assert r.state.over and r.state.end_reason == "quans_captured"
     assert r.state.scores == (2, 3) and r.state.winner == BOT
+
+
+def test_empty_quan_ends_the_turn():
+    # Human R4 from idx4 (1 stone) -> drop on idx5. Next is the right Quan,
+    # which is EMPTY (no ingot, no stones). Traditional rule: the turn ends,
+    # so the 3 stones at idx7 are NOT captured across the empty Quan.
+    s = make([0, 0, 0, 0, 1, 0, 0, 3, 0, 0, 0, 0], ingots=(True, False))
+    r = apply_move(s, Move(4, Direction.R))
+    assert r.gained == 0
+    assert r.events[-1] == {"type": "stop", "reason": "quan", "pos": 6}
+
+
+def test_quan_is_never_the_gap_in_a_capture_chain():
+    # R2: 1 stone -> idx3; idx4 empty, idx5 has 2 -> capture. The next "gap"
+    # would be the right Quan (idx6, empty), and idx7 holds 4 stones. The chain
+    # must NOT continue across the Quan, so idx7 is safe.
+    s = make([0, 0, 1, 0, 0, 2, 0, 4, 0, 0, 0, 0], ingots=(True, False))
+    r = apply_move(s, Move(2, Direction.R))
+    assert [e["pos"] for e in r.events if e["type"] == "capture"] == [5]
+    assert r.state.stones[7] == 4

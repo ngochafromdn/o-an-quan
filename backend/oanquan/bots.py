@@ -12,8 +12,9 @@ Levels (from the project plan):
 * **Level 2 - GreedyBot**: one-step best response; maximise the bot's own
   score at the end of this turn.
 * **Level 3 - MinimaxBot**: backward induction on a depth-limited game tree
-  (6 plies, alpha-beta pruning), maximising (bot score - opponent score) assuming the
-  opponent best-responds at every ply.
+  (6 plies, alpha-beta pruning). Finished games are valued win / tie / loss;
+  positions where the search is cut off are estimated by the score difference.
+  The opponent is assumed to best-respond at every ply.
 """
 
 from __future__ import annotations
@@ -84,24 +85,36 @@ class GreedyBot:
 
 
 def evaluate(state: GameState, me: int) -> float:
-    """Static evaluation from ``me``'s point of view: score difference,
-    plus a large bonus/penalty for a decided game (prefer faster wins)."""
-    diff = state.scores[me] - state.scores[1 - me]
+    """Leaf value from ``me``'s point of view.
+
+    * **Finished game** - the true payoff on a win / tie / loss scale:
+      +WIN_BONUS, 0, -WIN_BONUS. (A tiny turn term makes the bot prefer a
+      faster win and a slower loss; otherwise "win in 3" and "win in 5" tie and
+      the bot can keep postponing the win beyond its horizon.)
+    * **Game not finished yet** (the search was cut off) - an *estimate*: the
+      current score difference. Because |score difference| <= 70 < WIN_BONUS,
+      any real win beats any estimate and any real loss is worse than any.
+    """
     if state.over:
         if state.winner == me:
-            return WIN_BONUS + diff - state.turn * 1e-3
-        if state.winner not in (None, DRAW):
-            return -WIN_BONUS + diff + state.turn * 1e-3
-    return float(diff)
+            return WIN_BONUS - state.turn * 1e-3
+        if state.winner == DRAW:
+            return 0.0
+        return -WIN_BONUS + state.turn * 1e-3
+    return float(state.scores[me] - state.scores[1 - me])
 
 
 class MinimaxBot:
     name, level = "Minimax", 3
 
-    def __init__(self, depth: int = 4) -> None:
+    def __init__(self, depth: int = 4, prune: bool = True) -> None:
+        """``prune=False`` gives plain minimax (no alpha-beta). The values are
+        identical - pruning only skips branches that cannot change the answer -
+        so this exists purely to measure how much work pruning saves."""
         if depth < 1:
             raise ValueError("depth must be >= 1")
         self.depth = depth
+        self.prune = prune
         self.nodes = 0  # nodes searched by the last ``choose`` (for analysis)
 
     def _search(self, state: GameState, depth: int, alpha: float, beta: float, me: int) -> float:
@@ -117,14 +130,14 @@ class MinimaxBot:
             for child in children:
                 value = max(value, self._search(child, depth - 1, alpha, beta, me))
                 alpha = max(alpha, value)
-                if alpha >= beta:
+                if self.prune and alpha >= beta:
                     break
             return value
         value = math.inf
         for child in children:
             value = min(value, self._search(child, depth - 1, alpha, beta, me))
             beta = min(beta, value)
-            if alpha >= beta:
+            if self.prune and alpha >= beta:
                 break
         return value
 

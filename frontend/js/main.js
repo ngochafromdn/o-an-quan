@@ -58,12 +58,13 @@ document.querySelectorAll("[data-level]").forEach((b) => b.addEventListener("cli
   $("#order-blurb").textContent = L.blurb;
   // First time here? Show the tutorial before the game starts.
   if (Tutorial.seen()) show("order");
-  else openTutorial(() => show("order"));
+  else openTutorial(() => show("order"), () => show("start")); // Back on step 1 -> menu
 }));
 
-function openTutorial(then) {
+// then: after Skip / "Let's play!"; back: after Back on step 1 (defaults to then).
+function openTutorial(then, back = then) {
   show("tutorial");
-  tutorial.open(then);
+  tutorial.open(then, back);
 }
 $("#menu-howto").onclick = () => openTutorial(() => show("start"));
 $("#order-howto").onclick = () => openTutorial(() => show("order"));
