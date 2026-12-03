@@ -58,9 +58,16 @@ Open **http://localhost:8000**. The API docs are at http://localhost:8000/docs.
 
 ```bash
 cd backend
-pytest -q                                  # rules, bots, API
-python -m oanquan.tournament --games 100   # bot-vs-bot win-rate matrix
+pytest -q                                          # rules, bots, API
+python -m oanquan.tournament --games 40 --png results/tournament.png   # bot-vs-bot win rates
+python -m oanquan.experiments depth                # look-ahead depth vs strength & cost
+python -m oanquan.experiments agree                # when do Greedy and Minimax-6 disagree?
+python -m oanquan.experiments clinch               # is "first to 40" a safe simplification?
 ```
+
+Every game in the tournament and experiments starts with 2 random moves chosen by
+the game's seed (game *g* uses seed 2026+*g*), and every matchup uses the same seeds.
+Without this, the deterministic bots would replay the same game over and over.
 
 ## Layout
 
@@ -70,7 +77,8 @@ backend/
   oanquan/bots.py        Level 1 Random · Level 2 Greedy · Level 3 Minimax (6-ply α-β)
   oanquan/session.py     turn enforcement, history, in-memory store
   oanquan/api.py         FastAPI routes; also serves ../frontend
-  oanquan/tournament.py  strategy comparison
+  oanquan/tournament.py  strategy comparison (seeded random openings)
+  oanquan/experiments.py depth / agreement / 40-point experiments + figures
   tests/
 frontend/
   index.html, styles.css

@@ -42,6 +42,12 @@ DEFAULT_TARGET = 40
 MAX_TURNS = 400  # safety valve against pathological cycles
 MAX_SOW_STEPS = 2_000  # safety valve inside a single turn
 
+# Traditional rule: when the position after the last drop is a Quan - empty or
+# not - the turn ends; a Quan never acts as the "empty gap" of a capture (it
+# can still BE captured). Set to False for the older variant in which an empty
+# Quan counts as an ordinary empty position.
+STOP_AT_ANY_QUAN = True
+
 HUMAN, BOT = 0, 1  # player 0 sits at the bottom, player 1 at the top
 DRAW = -1
 
@@ -196,8 +202,8 @@ def apply_move(state: GameState, move: Move) -> TurnResult:
     1. **Eat** - if *i+d* is empty and *i+2d* is not, capture *i+2d*; then keep
        capturing *i+4d*, *i+6d*, ... as long as the gap before it is empty and
        it is non-empty. A Quan (with its ingot) can be eaten this way.
-    2. **Stop** - if *i+d* is a non-empty Quan, or *i+d* and *i+2d* are both
-       empty, the turn ends.
+    2. **Stop** - if *i+d* is a Quan (empty or not, see ``STOP_AT_ANY_QUAN``),
+       or *i+d* and *i+2d* are both empty, the turn ends.
     3. **Continue** - if *i+d* is a non-empty Dan pit, pick up all its stones
        and keep sowing in the same direction, then go back to step 1.
     """
@@ -230,6 +236,9 @@ def apply_move(state: GameState, move: Move) -> TurnResult:
             break
 
         nxt = (pos + d) % N_POSITIONS
+        if STOP_AT_ANY_QUAN and nxt in QUAN_POSITIONS:
+            events.append({"type": "stop", "reason": "quan", "pos": nxt})
+            break
         if b.is_empty(nxt):
             target = (nxt + d) % N_POSITIONS
             if b.is_empty(target):
@@ -245,7 +254,8 @@ def apply_move(state: GameState, move: Move) -> TurnResult:
                      "points": points, "player": p}
                 )
                 gap, nxt_target = (target + d) % N_POSITIONS, (target + 2 * d) % N_POSITIONS
-                if b.is_empty(gap) and not b.is_empty(nxt_target):
+                gap_ok = not (STOP_AT_ANY_QUAN and gap in QUAN_POSITIONS)
+                if gap_ok and b.is_empty(gap) and not b.is_empty(nxt_target):
                     target = nxt_target
                     continue
                 break

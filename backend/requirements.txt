@@ -4,3 +4,5 @@ pydantic>=2.5
 # dev / tests
 pytest>=8
 httpx>=0.27
+# figures for tournament --png / experiments (optional)
+matplotlib>=3.8

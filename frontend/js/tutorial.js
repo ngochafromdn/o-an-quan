@@ -5,6 +5,10 @@ import { api } from "./api.js";
 import { el } from "./art.js";
 import { BoardView, pitCenter } from "./board.js";
 
+// Thrown by wait() when the animation it belongs to has been superseded
+// (Replay, Back, Next, a dot, Skip, or leaving the screen).
+const CANCELLED = Symbol("tutorial-animation-cancelled");
+
 const COPY = {
   board: {
     title: "Meet the board",
@@ -50,18 +54,22 @@ export class Tutorial {
     this.index = 0;
     this.token = 0;
     this.onDone = null;
+    this.onBack = null;
     const q = (s) => document.querySelector(s);
     this.$ = { count: q("#tut-count"), title: q("#tut-title"), body: q("#tut-body"), points: q("#tut-points"),
       caption: q("#tut-caption"), dots: q("#tut-dots"), back: q("#tut-back"), next: q("#tut-next") };
     this.board = new BoardView(q("#tut-board"), {});
-    this.$.back.onclick = () => this.go(this.index - 1);
+    // On step 1, Back leaves the tutorial (without marking it as seen).
+    this.$.back.onclick = () => (this.index === 0 ? this.exit() : this.go(this.index - 1));
     this.$.next.onclick = () => (this.index === this.steps.length - 1 ? this.finish() : this.go(this.index + 1));
     q("#tut-skip").onclick = () => this.finish();
     q("#tut-replay").onclick = () => this.go(this.index);
   }
 
-  async open(onDone) {
+  // onDone: where "Skip" / "Let's play!" goes. onBack: where Back on step 1 goes.
+  async open(onDone, onBack = onDone) {
     this.onDone = onDone;
+    this.onBack = onBack;
     if (!this.steps) {
       try { this.steps = await api.tutorial(); } catch (e) { this.steps = []; }
     }
@@ -78,6 +86,11 @@ export class Tutorial {
     this.onDone?.();
   }
 
+  exit() {
+    this.stop();
+    this.onBack?.();
+  }
+
   static seen() {
     try { return localStorage.getItem("oaq-tutorial-seen") === "1"; } catch { return false; }
   }
@@ -90,7 +103,7 @@ export class Tutorial {
     this.$.title.textContent = c.title;
     this.$.body.textContent = c.body;
     this.$.points.innerHTML = c.points.map((p) => `<li>${p}</li>`).join("");
-    this.$.back.disabled = this.index === 0;
+    this.$.back.textContent = this.index === 0 ? "← Exit" : "← Back";
     this.$.next.textContent = this.index === this.steps.length - 1 ? "Let's play!" : "Next";
     this.$.dots.querySelectorAll("button").forEach((b, k) => b.classList.toggle("on", k === this.index));
     this.play(step, ++this.token);
@@ -100,8 +113,20 @@ export class Tutorial {
   caption(html) { this.$.caption.innerHTML = html; }
 
   async play(step, token) {
-    const B = this.board, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    try {
+      await this.animate(step, token);
+    } catch (e) {
+      if (e !== CANCELLED) throw e; // a newer animation took over: stop quietly
+    }
+  }
+
+  async animate(step, token) {
+    const B = this.board;
     const alive = () => token === this.token;
+    // Every pause re-checks the token, so an old animation can never touch the
+    // board again after Replay/Back/Next reset it (this was the replay bug).
+    const wait = (ms) => new Promise((resolve, reject) =>
+      setTimeout(() => (alive() ? resolve() : reject(CANCELLED)), ms));
     while (alive()) {
       B.hideHand();
       B.select(null);
@@ -115,19 +140,19 @@ export class Tutorial {
       if (step.actor === "you") {
         this.caption("Your turn: pick one of <b>your</b> pits");
         B.setSelectable([1, 2, 3, 4, 5].filter((n) => step.board.stones[n] > 0));
-        await wait(1500); if (!alive()) return;
+        await wait(1500);
         B.setSelectable([]);
         B.select(ring);
         this.sound.select();
         this.caption(`Pit ${pit} selected: now choose an arrow`);
-        await wait(1300); if (!alive()) return;
+        await wait(1300);
         B.showChoice(ring, dir);
         this.sound.click();
         this.caption(dir === "L" ? "Left arrow: sow to the <b>left</b>" : "Right arrow: sow to the <b>right</b>");
-        await wait(1100); if (!alive()) return;
+        await wait(1100);
       } else {
         this.caption("The bot takes its turn…");
-        await wait(1200); if (!alive()) return;
+        await wait(1200);
       }
       B.select(null);
 
@@ -169,7 +194,7 @@ export class Tutorial {
             B.moveHand(gap, 0);
             B.flash(gap);
             this.caption(captures === 1 ? "The next pit is <b>empty</b>…" : "Empty again…");
-            await wait(1100); if (!alive()) return;
+            await wait(1100);
             B.moveHand(ev.pos, 0);
             B.flash(ev.pos);
             this.caption(ev.ingot
@@ -186,20 +211,24 @@ export class Tutorial {
           }
           case "stop": {
             if (ev.pos != null) { B.moveHand(ev.pos, 0); B.flash(ev.pos); }
+            const whose = step.actor === "you" ? "your" : "the bot's";
             this.caption(ev.reason === "quan"
-              ? "The next pit is a <b>Quan</b>: your turn is over"
-              : "The next <b>two</b> pits are empty: your turn is over");
+              ? `The next pit is a <b>Quan</b>: ${whose} turn is over`
+              : `The next <b>two</b> pits are empty: ${whose} turn is over`);
             await wait(1900);
             break;
           }
           case "reseed": {
             B.hideHand();
-            this.caption("Your row is empty! Pay <b>5 points</b> to put one nugget in each of your pits");
-            await wait(1400); if (!alive()) return;
+            const mine = ev.player === 0, base = mine ? 0 : 6;
+            this.caption(mine
+              ? `Your row is empty! Pay <b>${ev.cost} points</b> to put one nugget in each of your pits`
+              : `The bot's row is empty: it pays <b>${ev.cost} points</b> to refill its pits`);
+            await wait(1400);
             this.sound.reseed();
-            this.floatText(3, "−5", true);
+            this.floatText(base + 3, `−${ev.cost}`, true);
             for (let n = 1; n <= 5; n++) {
-              B.stones[n] = 1; B.renderPit(n, true); this.sound.drop();
+              B.stones[base + n] = 1; B.renderPit(base + n, true); this.sound.drop();
               await wait(220);
             }
             await wait(1200);

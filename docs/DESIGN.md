@@ -15,7 +15,7 @@ comes with its reason so the team can defend it in Q&A.
 | C2 | Simplifications stated clearly | §2 lists every rule choice |
 | C3 | Link to ≥1 course concept | Mixed strategy (L1), best response (L2), backward induction / minimax (L3) |
 | C4 | Demo where the audience can follow state, choices and the bot's decisions | Animated board, history log, **live "Bot reasoning" panel** with a value for every option |
-| C5 | Bonus: compare strategies / experiments | `python -m oanquan.tournament` prints a win-rate matrix |
+| C5 | Bonus: compare strategies / experiments | `oanquan.tournament` (win-rate matrix) and `oanquan.experiments` (depth, agreement, 40-point check) |
 
 ### 1.2 From the team plan
 * 2 players, human vs. bot; the human picks who moves first.
@@ -53,9 +53,10 @@ Ring of 12 positions, indexed counter-clockwise on screen:
 * **Sow**: pick up every nugget in your chosen non-empty pit and drop one in each following position (Quan included).
 * After the last drop at *i* (direction *d*):
   1. **Eat**: if *i+d* is empty and *i+2d* is not, capture *i+2d*. Repeat for *i+4d*, *i+6d*, … while the pattern (empty, non-empty) holds. A Quan, ingot included, can be eaten.
-  2. **Stop**: if *i+d* is a non-empty Quan, or *i+d* and *i+2d* are both empty.
+  2. **Stop**: if *i+d* is a Quan (empty or not), or *i+d* and *i+2d* are both empty.
   3. **Continue**: if *i+d* is a non-empty Dân pit, pick it up and keep sowing in the same direction, then go back to step 1.
-  An empty Quan counts as an empty position, which matches traditional play.
+  A Quan can be *captured*, but it never acts as the empty gap of a capture
+  (traditional rule; `engine.STOP_AT_ANY_QUAN = False` restores the older variant).
 * **End of game**
   * A player reaches the target (40) → that player wins immediately.
   * Both Quan positions are empty → each player collects their own row, and the higher score wins.
