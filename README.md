@@ -5,6 +5,8 @@
 
 <img src="docs/media/intro.gif" alt="Start screen with bamboo and a golden board, then entering a Level 3 game" width="760">
 
+### ▶ [Play now: ngochafromdn.github.io/o-an-quan](https://ngochafromdn.github.io/o-an-quan/)
+
 <sub>Python · FastAPI · hand-drawn SVG · synthesised đàn tranh &amp; sáo trúc soundtrack</sub>
 
 </div>
@@ -34,7 +36,13 @@ New players get an animated **How to play** tutorial the first time they pick a 
 | 2 (Medium) | Greedy | The move that scores the most points this turn (a one-step best response) |
 | 3 (Hard) | Minimax | Backward induction 6 plies deep with alpha-beta pruning |
 
-## Play online (GitHub Codespaces, nothing to install)
+## Play online
+
+**[ngochafromdn.github.io/o-an-quan](https://ngochafromdn.github.io/o-an-quan/)**: always on, nothing to install, works on phones.
+
+GitHub Pages only serves static files, so there the browser runs the Python game code itself ([Pyodide](https://pyodide.org), in a Web Worker). The first visit downloads Python, which takes a few seconds; after that it is cached. `backend/oanquan/web.py` answers the same routes as the FastAPI server, so the frontend is identical in both modes. Every push to `main` re-deploys (`.github/workflows/pages.yml`, after the tests pass).
+
+## Run the server version on GitHub Codespaces
 
 1. On this repo's GitHub page click **Code → Codespaces → Create codespace on main**.
 2. Wait about 1–2 minutes. Dependencies install and the game server **starts by itself**.

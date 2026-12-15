@@ -200,6 +200,15 @@ replay) → repeat until `game.over`.
   phone viewport with no horizontal scroll, no console errors.
 
 ## 7. Deployment
+* **GitHub Pages (always-on public link):** Pages serves only static files, so the
+  same Python package runs in the player's browser with Pyodide inside a Web
+  Worker (`frontend/js/pyworker.js`), which keeps the UI smooth while the Hard bot
+  searches. `oanquan/web.py` answers the same routes as `api.py` (JSON in, JSON
+  out) and `frontend/js/api.js` picks the transport: HTTP when `api/health`
+  answers, otherwise the worker. `scripts/build_pages.sh` copies the frontend and
+  the game modules into `_site/`; `.github/workflows/pages.yml` runs the tests and
+  deploys on every push to `main`. Trade-off: the first visit downloads Python
+  (~10 MB, cached afterwards); games live in the tab, so a reload starts fresh.
 * **Local:** `uvicorn oanquan.api:app` from `backend/`, then open http://localhost:8000.
 * **Temporary public demo:** any service that runs a Python web process (Render,
   Railway, Fly.io) with start command

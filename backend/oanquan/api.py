@@ -17,6 +17,7 @@ from .bots import LEVELS
 from .engine import Direction, IllegalMoveError, Move
 from .session import GameSession, NotYourTurnError, SessionStore
 from .tutorial import build_tutorial
+from .web import reasoning_payload
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
@@ -109,14 +110,8 @@ def bot_move(game_id: str) -> TurnResponse:
         raise HTTPException(409, str(e)) from e
     except IllegalMoveError as e:
         raise HTTPException(422, str(e)) from e
-    reasoning = {
-        "metric": decision.metric,
-        "explanation": decision.explanation,
-        "options": [{"move": o.move, "value": o.value} for o in decision.options],
-        "chosen": decision.move.label,
-    }
     return TurnResponse(actor="bot", move=decision.move.label, entry=entry, events=events,
-                        reasoning=reasoning, game=game.view())
+                        reasoning=reasoning_payload(decision), game=game.view())
 
 
 # Static frontend last, so /api/* routes win.
